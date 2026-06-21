@@ -35,8 +35,25 @@ impl Action {
     pub const SEED: &'static [u8] = b"action";
     pub const SPACE: usize = std::mem::size_of::<Self>() + 1;
 
+    /// Address seeds (no bump) — the single source of truth for the action PDA
+    /// layout, shared by [`Self::find_address`] and [`Self::signer_seeds`].
+    fn seeds<'a>(vault: &'a Pubkey, action_hash: &'a [u8; 32]) -> [&'a [u8]; 3] {
+        [Self::SEED, vault.as_ref(), action_hash]
+    }
+
     pub fn find_address(vault: &Pubkey, action_hash: &[u8; 32]) -> (Pubkey, u8) {
-        Pubkey::find_program_address(&[Self::SEED, vault.as_ref(), action_hash], &crate::ID)
+        Pubkey::find_program_address(&Self::seeds(vault, action_hash), &crate::ID)
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`. `action_hash` and `bump`
+    /// must outlive the returned slice array.
+    pub fn signer_seeds<'a>(
+        vault: &'a Pubkey,
+        action_hash: &'a [u8; 32],
+        bump: &'a [u8; 1],
+    ) -> [&'a [u8]; 4] {
+        let [s0, s1, s2] = Self::seeds(vault, action_hash);
+        [s0, s1, s2, bump]
     }
 
     pub fn verify_vault(&self, vault: &Pubkey) -> ProgramResult {

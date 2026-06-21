@@ -136,11 +136,9 @@ impl<'a, 'info> InitializeProgramContext<'a, 'info> {
             self.system_program_acc.clone(),
         ];
 
-        invoke_signed(
-            &create_account_ix,
-            &account_infos,
-            &[&[ProgramConfig::SEED, &[self.program_config_bump]]],
-        )
+        let bump = [self.program_config_bump];
+        let signer_seeds = ProgramConfig::signer_seeds(&bump);
+        invoke_signed(&create_account_ix, &account_infos, &[&signer_seeds[..]])
     }
 
     pub(crate) fn store_config(&self, authority: Pubkey) -> ProgramResult {

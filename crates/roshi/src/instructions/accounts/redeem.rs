@@ -115,19 +115,16 @@ impl<'a, 'info> RedeemContext<'a, 'info> {
             self.ticket.clone(),
             self.system_program_acc.clone(),
         ];
+        let ticket_index = [self.ticket_index];
         let bump = [self.ticket_bump];
+        let signer_seeds = WithdrawalTicket::signer_seeds(
+            self.vault_account.key,
+            self.owner.key,
+            &ticket_index,
+            &bump,
+        );
 
-        invoke_signed(
-            &create_account_ix,
-            &account_infos,
-            &[&[
-                WithdrawalTicket::SEED,
-                self.vault_account.key.as_ref(),
-                self.owner.key.as_ref(),
-                &[self.ticket_index],
-                &bump,
-            ]],
-        )?;
+        invoke_signed(&create_account_ix, &account_infos, &[&signer_seeds[..]])?;
 
         let serialized = serialize(&Account::WithdrawalTicket(ticket))
             .map_err(|_| ProgramError::InvalidAccountData)?;

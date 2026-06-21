@@ -84,14 +84,14 @@ pub fn try_deposit<'info>(
     let tag = vault.tag_seed()?;
     let base_mint = vault.base_mint;
     let bump = [vault.bump];
-    let signer_seeds: &[&[u8]] = &[Vault::SEED, tag, &base_mint, &bump];
+    let signer_seeds = Vault::signer_seeds(tag, &base_mint, &bump);
     token::mint_to_signed(
         context.share_token_program,
         context.share_mint,
         context.share_dest,
         context.vault_account,
         shares,
-        signer_seeds,
+        &signer_seeds,
     )?;
 
     context.store(|vault| {

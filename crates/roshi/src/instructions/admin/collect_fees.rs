@@ -71,19 +71,15 @@ pub fn try_collect_fees(accounts: &[AccountInfo], args: CollectFeesArgs) -> Prog
 
     let sub_account_bump = [sub_account_bump];
     let fee_sub_account_index = [args.sub_account];
-    let signer_seeds: &[&[u8]] = &[
-        VaultSubAccount::SEED,
-        vault_account.key.as_ref(),
-        &fee_sub_account_index,
-        &sub_account_bump,
-    ];
+    let signer_seeds =
+        VaultSubAccount::signer_seeds(vault_account.key, &fee_sub_account_index, &sub_account_bump);
     token::transfer_signed(
         token_program,
         custody,
         treasury,
         fee_sub_account,
         args.amount,
-        signer_seeds,
+        &signer_seeds,
     )?;
 
     vault.fees_payable = vault

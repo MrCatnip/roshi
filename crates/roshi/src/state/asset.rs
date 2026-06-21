@@ -78,11 +78,25 @@ impl Asset {
         })
     }
 
+    /// Address seeds (no bump) — the single source of truth for the asset PDA
+    /// layout, shared by [`Self::find_address`] and [`Self::signer_seeds`].
+    fn seeds<'a>(vault: &'a Pubkey, asset_mint: &'a Pubkey) -> [&'a [u8]; 3] {
+        [Self::SEED, vault.as_ref(), asset_mint.as_ref()]
+    }
+
     pub fn find_address(vault: &Pubkey, asset_mint: &Pubkey) -> (Pubkey, u8) {
-        Pubkey::find_program_address(
-            &[Self::SEED, vault.as_ref(), asset_mint.as_ref()],
-            &crate::ID,
-        )
+        Pubkey::find_program_address(&Self::seeds(vault, asset_mint), &crate::ID)
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`. `bump` must outlive the
+    /// returned slice array.
+    pub fn signer_seeds<'a>(
+        vault: &'a Pubkey,
+        asset_mint: &'a Pubkey,
+        bump: &'a [u8; 1],
+    ) -> [&'a [u8]; 4] {
+        let [s0, s1, s2] = Self::seeds(vault, asset_mint);
+        [s0, s1, s2, bump]
     }
 
     pub fn enabled(&self) -> Result<bool, ProgramError> {

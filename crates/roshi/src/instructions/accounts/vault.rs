@@ -20,7 +20,7 @@ use crate::{
         Account,
     },
 };
-use roshi_interface::{find_share_mint_address, math::SHARE_DECIMALS, SHARE_MINT_SEED};
+use roshi_interface::{find_share_mint_address, math::SHARE_DECIMALS};
 
 pub(crate) struct VaultRoleContext<'a, 'info> {
     vault_account: &'a AccountInfo<'info>,
@@ -224,11 +224,8 @@ impl<'a, 'info> InitializeVaultContext<'a, 'info> {
             self.system_program_acc.clone(),
         ];
         let bump = [self.share_mint_bump];
-        invoke_signed(
-            &create_account_ix,
-            &account_infos,
-            &[&[SHARE_MINT_SEED, self.vault.key.as_ref(), &bump]],
-        )?;
+        let signer_seeds = roshi_interface::share_mint_signer_seeds(self.vault.key, &bump);
+        invoke_signed(&create_account_ix, &account_infos, &[&signer_seeds[..]])?;
 
         token::initialize_mint(
             self.token_program_acc,
@@ -254,12 +251,9 @@ impl<'a, 'info> InitializeVaultContext<'a, 'info> {
         ];
         let bump = [self.vault_bump];
         let tag = &self.tag[..usize::from(self.tag_len)];
+        let signer_seeds = Vault::signer_seeds(tag, self.base_mint.as_ref(), &bump);
 
-        invoke_signed(
-            &create_account_ix,
-            &account_infos,
-            &[&[Vault::SEED, tag, self.base_mint.as_ref(), &bump]],
-        )
+        invoke_signed(&create_account_ix, &account_infos, &[&signer_seeds[..]])
     }
 
     pub(crate) fn store_vault(&self, serialized: &[u8]) -> ProgramResult {

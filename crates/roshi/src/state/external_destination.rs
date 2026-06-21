@@ -28,11 +28,26 @@ impl ExternalDestination {
         }
     }
 
+    /// Address seeds (no bump) — the single source of truth for the
+    /// external-destination PDA layout, shared by [`Self::find_address`] and
+    /// [`Self::signer_seeds`].
+    fn seeds<'a>(vault: &'a Pubkey, token_account: &'a Pubkey) -> [&'a [u8]; 3] {
+        [Self::SEED, vault.as_ref(), token_account.as_ref()]
+    }
+
     pub fn find_address(vault: &Pubkey, token_account: &Pubkey) -> (Pubkey, u8) {
-        Pubkey::find_program_address(
-            &[Self::SEED, vault.as_ref(), token_account.as_ref()],
-            &crate::ID,
-        )
+        Pubkey::find_program_address(&Self::seeds(vault, token_account), &crate::ID)
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`. `bump` must outlive the
+    /// returned slice array.
+    pub fn signer_seeds<'a>(
+        vault: &'a Pubkey,
+        token_account: &'a Pubkey,
+        bump: &'a [u8; 1],
+    ) -> [&'a [u8]; 4] {
+        let [s0, s1, s2] = Self::seeds(vault, token_account);
+        [s0, s1, s2, bump]
     }
 }
 

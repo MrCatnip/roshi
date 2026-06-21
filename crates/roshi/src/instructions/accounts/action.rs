@@ -90,12 +90,9 @@ impl<'a, 'info> AuthorizeActionContext<'a, 'info> {
             self.system_program_acc.clone(),
         ];
         let bump = [self.action_bump];
+        let signer_seeds = Action::signer_seeds(&self.vault_key, &action_hash, &bump);
 
-        invoke_signed(
-            &create_account_ix,
-            &account_infos,
-            &[&[Action::SEED, self.vault_key.as_ref(), &action_hash, &bump]],
-        )?;
+        invoke_signed(&create_account_ix, &account_infos, &[&signer_seeds[..]])?;
 
         let action = Action {
             vault: self.vault_key.to_bytes(),

@@ -108,6 +108,6 @@ pub fn try_set_share_metadata(
 
     let tag = vault.tag_seed()?;
     let bump = [vault.bump];
-    let signer_seeds: &[&[u8]] = &[Vault::SEED, tag, &vault.base_mint, &bump];
-    invoke_signed(&instruction, &account_infos, &[signer_seeds])
+    let signer_seeds = Vault::signer_seeds(tag, &vault.base_mint, &bump);
+    invoke_signed(&instruction, &account_infos, &[&signer_seeds[..]])
 }

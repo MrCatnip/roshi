@@ -12,8 +12,26 @@ pub struct VaultSubAccount;
 impl VaultSubAccount {
     pub const SEED: &'static [u8] = b"sub_account";
 
+    /// Address seeds (no bump) — the single source of truth for the subaccount
+    /// PDA layout, shared by [`Self::find_address`] and [`Self::signer_seeds`].
+    fn seeds<'a>(vault: &'a Pubkey, index: &'a [u8; 1]) -> [&'a [u8]; 3] {
+        [Self::SEED, vault.as_ref(), index]
+    }
+
     pub fn find_address(vault: &Pubkey, index: u8) -> (Pubkey, u8) {
-        Pubkey::find_program_address(&[Self::SEED, vault.as_ref(), &[index]], &crate::ID)
+        let index = [index];
+        Pubkey::find_program_address(&Self::seeds(vault, &index), &crate::ID)
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`. `index` and `bump` must
+    /// outlive the returned slice array.
+    pub fn signer_seeds<'a>(
+        vault: &'a Pubkey,
+        index: &'a [u8; 1],
+        bump: &'a [u8; 1],
+    ) -> [&'a [u8]; 4] {
+        let [s0, s1, s2] = Self::seeds(vault, index);
+        [s0, s1, s2, bump]
     }
 
     pub fn verify_account(

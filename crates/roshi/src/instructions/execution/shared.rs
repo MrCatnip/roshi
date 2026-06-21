@@ -379,17 +379,16 @@ fn load_required_siblings(
 pub(crate) fn invoke_authorized_cpi(authorized_cpi: &AuthorizedCpi<'_, '_>) -> ProgramResult {
     let sub_account_index_seed = [authorized_cpi.sub_account_index];
     let sub_account_bump_seed = [authorized_cpi.sub_account_bump];
-    let signer_seeds = &[
-        VaultSubAccount::SEED,
-        authorized_cpi.vault_key.as_ref(),
+    let signer_seeds = VaultSubAccount::signer_seeds(
+        &authorized_cpi.vault_key,
         &sub_account_index_seed,
         &sub_account_bump_seed,
-    ];
+    );
 
     invoke_signed(
         &authorized_cpi.instruction,
         authorized_cpi.account_infos,
-        &[signer_seeds],
+        &[&signer_seeds[..]],
     )
 }
 

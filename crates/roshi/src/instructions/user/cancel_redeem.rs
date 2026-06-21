@@ -66,14 +66,14 @@ pub fn try_cancel_redeem(accounts: &[AccountInfo], args: CancelRedeemArgs) -> Pr
     let tag = vault.tag_seed()?;
     let base_mint = vault.base_mint;
     let bump = [vault.bump];
-    let signer_seeds: &[&[u8]] = &[Vault::SEED, tag, &base_mint, &bump];
+    let signer_seeds = Vault::signer_seeds(tag, &base_mint, &bump);
     token::mint_to_signed(
         context.token_program,
         context.share_mint,
         context.share_dest,
         context.vault_account,
         ticket.shares_burned,
-        signer_seeds,
+        &signer_seeds,
     )?;
 
     context.close_ticket()?;

@@ -185,19 +185,18 @@ fn settle_atomic_redeem(
 ) -> ProgramResult {
     let sub_account_index_seed = [sub_account_index];
     let sub_account_bump_seed = [context.sub_account_bump];
-    let signer_seeds: &[&[u8]] = &[
-        VaultSubAccount::SEED,
-        context.vault_account.key.as_ref(),
+    let signer_seeds = VaultSubAccount::signer_seeds(
+        context.vault_account.key,
         &sub_account_index_seed,
         &sub_account_bump_seed,
-    ];
+    );
     token::transfer_signed(
         context.base_token_program,
         context.custody,
         context.recipient_token_account,
         context.sub_account,
         payout,
-        signer_seeds,
+        &signer_seeds,
     )?;
     token::burn(
         context.token_program,

@@ -22,8 +22,21 @@ impl ProgramConfig {
         }
     }
 
+    /// Address seeds (no bump) — the single source of truth for the config PDA
+    /// layout, shared by [`Self::find_address`] and [`Self::signer_seeds`].
+    fn seeds() -> [&'static [u8]; 1] {
+        [Self::SEED]
+    }
+
     pub fn find_address() -> (Pubkey, u8) {
-        Pubkey::find_program_address(&[Self::SEED], &crate::ID)
+        Pubkey::find_program_address(&Self::seeds(), &crate::ID)
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`. `bump` must outlive the
+    /// returned slice array.
+    pub fn signer_seeds(bump: &[u8; 1]) -> [&[u8]; 2] {
+        let [s0] = Self::seeds();
+        [s0, bump]
     }
 
     pub fn verify_address(config_acc: &AccountInfo) -> Result<u8, ProgramError> {

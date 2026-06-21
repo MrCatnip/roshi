@@ -102,16 +102,12 @@ impl<'a, 'info> InitializeAssetContext<'a, 'info> {
             self.system_program_acc.clone(),
         ];
         let bump = [self.asset_bump];
+        let signer_seeds = Asset::signer_seeds(&self.vault_key, &self.asset_mint, &bump);
 
         invoke_signed(
             &create_account_ix,
             &account_infos,
-            &[&[
-                Asset::SEED,
-                self.vault_key.as_ref(),
-                self.asset_mint.as_ref(),
-                &bump,
-            ]],
+            &[&signer_seeds[..]],
         )?;
 
         let serialized =

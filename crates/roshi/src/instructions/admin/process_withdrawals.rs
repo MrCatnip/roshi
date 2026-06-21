@@ -63,12 +63,11 @@ fn process(mut context: ProcessWithdrawalsContext) -> ProgramResult {
 
     let sub_account_bump = [context.sub_account_bump];
     let withdraw_sub_account = [context.vault.withdraw_sub_account];
-    let signer_seeds: &[&[u8]] = &[
-        VaultSubAccount::SEED,
-        context.vault_account.key.as_ref(),
+    let signer_seeds = VaultSubAccount::signer_seeds(
+        context.vault_account.key,
         &withdraw_sub_account,
         &sub_account_bump,
-    ];
+    );
 
     for settlement in &context.tickets {
         token::transfer_signed(
@@ -77,7 +76,7 @@ fn process(mut context: ProcessWithdrawalsContext) -> ProgramResult {
             settlement.destination,
             context.sub_account,
             settlement.ticket.assets_owed,
-            signer_seeds,
+            &signer_seeds,
         )?;
         close_account(settlement.ticket_account, settlement.owner)?;
     }

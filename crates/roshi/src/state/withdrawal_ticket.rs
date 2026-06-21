@@ -54,11 +54,31 @@ impl WithdrawalTicket {
     /// Tickets are seeded by the share *owner*, not the payout destination, so
     /// one user can never occupy another user's ticket-index namespace by
     /// redeeming toward their recipient token account.
+    /// Address seeds (no bump) — the single source of truth for the ticket PDA
+    /// layout, shared by [`Self::find_address`] and [`Self::signer_seeds`].
+    fn seeds<'a>(
+        vault: &'a Pubkey,
+        owner: &'a Pubkey,
+        ticket_index: &'a [u8; 1],
+    ) -> [&'a [u8]; 4] {
+        [Self::SEED, vault.as_ref(), owner.as_ref(), ticket_index]
+    }
+
     pub fn find_address(vault: &Pubkey, owner: &Pubkey, ticket_index: u8) -> (Pubkey, u8) {
-        Pubkey::find_program_address(
-            &[Self::SEED, vault.as_ref(), owner.as_ref(), &[ticket_index]],
-            &crate::ID,
-        )
+        let ticket_index = [ticket_index];
+        Pubkey::find_program_address(&Self::seeds(vault, owner, &ticket_index), &crate::ID)
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`. `ticket_index` and `bump`
+    /// must outlive the returned slice array.
+    pub fn signer_seeds<'a>(
+        vault: &'a Pubkey,
+        owner: &'a Pubkey,
+        ticket_index: &'a [u8; 1],
+        bump: &'a [u8; 1],
+    ) -> [&'a [u8]; 5] {
+        let [s0, s1, s2, s3] = Self::seeds(vault, owner, ticket_index);
+        [s0, s1, s2, s3, bump]
     }
 }
 

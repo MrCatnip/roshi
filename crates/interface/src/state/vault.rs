@@ -293,13 +293,31 @@ impl Vault {
         Self::unpack_tag(&self.tag, self.tag_len)
     }
 
+    /// Address seeds (no bump) — the single source of truth for the vault PDA
+    /// layout, shared by [`Self::find_address`] and [`Self::signer_seeds`].
+    fn seeds<'a>(tag: &'a [u8], base_mint: &'a [u8]) -> [&'a [u8]; 3] {
+        [Self::SEED, tag, base_mint]
+    }
+
     pub fn find_address(tag: &[u8], base_mint: &Pubkey) -> Result<(Pubkey, u8), ProgramError> {
         Self::validate_tag(tag)?;
 
         Ok(Pubkey::find_program_address(
-            &[Self::SEED, tag, base_mint.as_ref()],
+            &Self::seeds(tag, base_mint.as_ref()),
             &ID,
         ))
+    }
+
+    /// Signer seeds (with bump) for `invoke_signed`, where the vault PDA is the
+    /// signing authority (share-mint authority, custody owner). `tag`,
+    /// `base_mint`, and `bump` must outlive the returned slice array.
+    pub fn signer_seeds<'a>(
+        tag: &'a [u8],
+        base_mint: &'a [u8],
+        bump: &'a [u8; 1],
+    ) -> [&'a [u8]; 4] {
+        let [s0, s1, s2] = Self::seeds(tag, base_mint);
+        [s0, s1, s2, bump]
     }
 
     fn validate_tag(tag: &[u8]) -> ProgramResult {

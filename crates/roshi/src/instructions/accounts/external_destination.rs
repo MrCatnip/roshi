@@ -90,16 +90,13 @@ impl<'a, 'info> RegisterExternalDestinationContext<'a, 'info> {
             self.system_program_acc.clone(),
         ];
         let bump = [self.bump];
+        let signer_seeds =
+            ExternalDestination::signer_seeds(&self.vault_key, &self.token_account, &bump);
 
         invoke_signed(
             &create_account_ix,
             &account_infos,
-            &[&[
-                ExternalDestination::SEED,
-                self.vault_key.as_ref(),
-                self.token_account.as_ref(),
-                &bump,
-            ]],
+            &[&signer_seeds[..]],
         )?;
 
         let serialized = serialize(&Account::ExternalDestination(destination))
